@@ -179,7 +179,8 @@
   .cz-radios[data-radios="code"] { display: flex; gap: 1rem; }
   .cz-cat { display: flex; gap: .5rem; flex: none; }
   .cz-cat + .cz-cat { margin-top: 0; }
-  .cz-cat-label { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0; align-self: center; font-size: 9px; }
+  .cz-cat > .cz-cat-label { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0; align-self: center; font-size: 9px; }
+  .cz-sizes > .cz-cat-label { padding: 0 .9rem; }
   .cz-chips, .cz-chips--design, .cz-chips--swatch { display: flex; gap: .4rem; }
   .cz-chip { flex: none; scroll-snap-align: start; }
   .cz-chip--design { width: 76px; }
