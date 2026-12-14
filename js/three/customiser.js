@@ -435,6 +435,8 @@ async function initEngine() {
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   UI.view.appendChild(r.domElement);
   r.domElement.setAttribute('aria-hidden', 'true');
+  r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(G.lostT); G.lostT = setTimeout(() => { if (r.getContext().isContextLost()) { stop(); showStill(); } }, 2500); });
+  r.domElement.addEventListener('webglcontextrestored', () => clearTimeout(G.lostT));
   G.renderer = r;
 
   G.camera = new THREE.PerspectiveCamera(30, 1, .1, 30);
@@ -1173,7 +1175,7 @@ function queueThumb(key, spec, cb) {
 function pumpThumbs() {
   if (T.busy || !G.near) return;
   T.busy = true;
-  initThumbs().then(() => setTimeout(stepThumb, 30));
+  initThumbs().then(() => setTimeout(stepThumb, 30), e => { console.warn('[customiser] thumbnails need WebGL', e); T.queue.length = 0; T.failed = true; stillThumbs(); });
 }
 function stepThumb() {
   if (!T.queue.length || !G.near || G.building) { T.busy = false; if (T.queue.length && G.near) setTimeout(pumpThumbs, 200); return; }
@@ -1532,6 +1534,8 @@ function syncCaption() {
 }
 function syncUI() {
   const custom = state.source === 'custom';
+  if (G.still) stillDoor();
+  if (G.still || T.failed) stillThumbs();
   if (UI.custom) UI.custom.hidden = !custom;
   UI.catalogue.hidden = custom;
   UI.enquire.textContent = custom ? 'Send this design to Royal Doors' : 'Enquire about this design';
@@ -2712,8 +2716,35 @@ async function bootEngine() {
     console.error('[customiser] 3D failed to start', e);
     UI.stage.classList.remove('is-loading');
     UI.stage.classList.add('is-failed');
-    UI.view.innerHTML = '<p class="cz-fail">3D preview is not available in this browser. You can still choose options and send an enquiry.</p>';
+    showStill();
   }
+}
+/* no WebGL (or it was lost): show a still drawing of the chosen door instead of an empty stage */
+function showStill() {
+  G.still = true;
+  UI.stage.classList.remove('is-loading');
+  UI.stage.classList.add('is-failed');
+  UI.view.innerHTML = '<div class="cz-still" aria-hidden="true"></div><p class="cz-fail-note">A still picture of your door. The 3D view does not run on this device.</p>';
+  stillDoor();
+  stillThumbs();
+}
+function stillDoor() {
+  if (!G.still) return;
+  const box = UI.view.querySelector('.cz-still'), m = DOORS.find(d => d.code === state.code);
+  if (!box || !m || typeof RDA.renderDoor !== 'function') return;
+  try { box.innerHTML = RDA.renderDoor(m, { timber: state.timber, idPrefix: 'czstill' }); } catch (e) { console.warn('[customiser] still door failed', e); }
+}
+/* chip pictures without WebGL: drawn doors for designs and timbers */
+function stillThumbs() {
+  if (typeof RDA.renderDoor !== 'function') return;
+  const cur = DOORS.find(d => d.code === state.code) || DOORS[0];
+  const put = (btn, m, timber) => {
+    const img = $('img', btn); if (!img || !m) return;
+    try { img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(RDA.renderDoor(m, { timber, idPrefix: 'czt' + (btn.dataset.value || '').replace(/\W/g, '') })); btn.classList.add('has-thumb'); } catch (_) { }
+  };
+  $$('.cz-chip[data-group="code"]', root).forEach(b => put(b, DOORS.find(d => d.code === b.dataset.value), state.timber));
+  $$('.cz-chip[data-group="timber"]', root).forEach(b => put(b, cur, b.dataset.value));
+  $$('.cz-chip.is-pending', root).forEach(b => b.classList.remove('is-pending'));
 }
 
 function entrance() {

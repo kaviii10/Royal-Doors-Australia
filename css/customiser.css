@@ -466,3 +466,10 @@
   .cz-seg[data-group="mode"] .cz-seg-btn { padding: .55rem .4rem; text-align: center; }
   .cz-seg[data-group="mode"] .cz-seg-btn[hidden] { display: none; }
 }
+
+/* still picture when 3D cannot run */
+.cz-still { position: absolute; inset: 4.2rem 1rem 2.8rem; display: flex; align-items: center; justify-content: center; }
+.cz-still svg { height: 100%; width: auto; max-width: 100%; max-height: 100%; filter: drop-shadow(0 24px 40px rgba(0,0,0,.55)); }
+.cz-stage.is-failed .cz-viewtools { display: none; }
+.cz-fail-note { position: absolute; left: 0; right: 0; bottom: .9rem; margin: 0; padding: 0 1rem; text-align: center; font-size: 11px; letter-spacing: .04em; color: var(--muted); }
+.cz-stage.is-failed .cz-shimmer, .cz-stage.is-failed .cz-xfade { display: none; }
