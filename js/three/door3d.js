@@ -110,9 +110,18 @@ function timberStack(timberId, low) {
   const key = t.id + (low ? ':lo' : ':hi');
   if (stackCache.has(key)) return stackCache.get(key);
   const S = low ? 1024 : 1536;
+  // the veneer scan is already here: paint it straight in (the procedural board below would be
+  // painted over by it anyway, and is the costliest thing a new timber does on the main thread)
+  const scan = scanFor(t);
+  if (scan) {
+    const out = { col: canvas(S, S), nrm: canvas(S, S), rgh: canvas(S, S), tex: {} };
+    paintScan(out, t, scan);
+    stackCache.set(key, out);
+    return out;
+  }
   const r = rng(hash(t.id));
   const col = canvas(S, S), hgt = canvas(S, S);
-  const gc = col.getContext('2d'), gh = hgt.getContext('2d');
+  const gc = col.getContext('2d', { willReadFrequently: true }), gh = hgt.getContext('2d', { willReadFrequently: true }); // both are read back below
   const [br, bg, bb] = hexToRgb(t.base), [lr, lg, lb] = hexToRgb(t.light), [dr, dg, db] = hexToRgb(t.dark);
 
   // long-wavelength colour drift (bands across the board)
@@ -206,31 +215,63 @@ function timberStack(timberId, low) {
    (every board shares the same texture source, so all of them update together). The scan's
    luminance is gradient-mapped to the timber's own oiled palette, which is also how stains work. */
 const SCAN_TIMBERS = ['merbau', 'red-oak', 'white-oak', 'walnut', 'knotty-alder', 'okume', 'eucalyptus'];
-const scanImg = new Map();
+const SCAN_PARTS = ['lum', 'nor', 'rough'];
+const scanImg = new Map(), scanDone = new Map();
 function loadImg(src) {
-  if (!scanImg.has(src)) scanImg.set(src, new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = rej; i.src = src; }));
+  // decoded off the main thread before use, so drawing it later costs no decode
+  if (!scanImg.has(src)) scanImg.set(src, new Promise((res, rej) => {
+    const i = new Image(); i.decoding = 'async';
+    i.onload = () => { const ok = () => { scanDone.set(src, i); res(i); }; i.decode ? i.decode().then(ok, ok) : ok(); };
+    i.onerror = rej; i.src = src;
+  }));
   return scanImg.get(src);
+}
+const scanBase = t => String(typeof t === 'object' ? t.id : t).split('~')[0];
+const scanDir = id => (RDA.assetBase || '') + 'assets/wood/' + id + '/';
+/* the three scan images of a timber, if they have all landed */
+function scanFor(t) {
+  const id = scanBase(t); if (!SCAN_TIMBERS.includes(id)) return null;
+  const imgs = SCAN_PARTS.map(n => scanDone.get(scanDir(id) + n + '.webp'));
+  return imgs.every(Boolean) ? imgs : null;
+}
+function loadScan(t) {
+  const id = scanBase(t);
+  if (!SCAN_TIMBERS.includes(id)) return Promise.resolve(null);
+  return Promise.all(SCAN_PARTS.map(n => loadImg(scanDir(id) + n + '.webp')));
+}
+/* start fetching timber scans (current timber first); resolves when they have landed or failed */
+export function preloadTimberScans(ids = SCAN_TIMBERS) {
+  return Promise.all([].concat(ids).filter(Boolean).map(id => loadScan(id).catch(() => null)));
+}
+/* true once a timber's real scan is in memory (a board made now shows it straight away) */
+export function timberScanReady(id) { const b = scanBase(id || 'merbau'); return !SCAN_TIMBERS.includes(b) || !!scanFor(b); }
+/* the timber a createDoor(opts) call will use */
+export function doorTimberOf(opts = {}) {
+  if (opts.timber) return opts.timber;
+  const m = typeof opts.code === 'object' ? opts.code : getModel(opts.code || 'RDA 1LG');
+  return (m && m.timber) || 'merbau';
+}
+function paintScan(stack, t, [L, N, Rg]) {
+  const S = stack.col.width, g = stack.col.getContext('2d', { willReadFrequently: true });
+  g.drawImage(L, 0, 0, S, S);
+  const img = g.getImageData(0, 0, S, S), d = img.data;
+  const [dk, bs, lt] = [t.dark, t.base, t.light].map(hexToRgb), lut = new Uint8ClampedArray(768);
+  for (let i = 0; i < 256; i++) {
+    const v = i / 255, k = v < .55 ? v / .55 : (v - .55) / .45, a = v < .55 ? dk : bs, b = v < .55 ? bs : lt, e = k * k * (3 - 2 * k) * .35 + k * .65;
+    for (let c = 0; c < 3; c++) lut[i * 3 + c] = a[c] + (b[c] - a[c]) * e;
+  }
+  for (let i = 0; i < d.length; i += 4) { const l = d[i] * 3; d[i] = lut[l]; d[i + 1] = lut[l + 1]; d[i + 2] = lut[l + 2]; }
+  g.putImageData(img, 0, 0);
+  stack.nrm.getContext('2d').drawImage(N, 0, 0, S, S);
+  stack.rgh.getContext('2d').drawImage(Rg, 0, 0, S, S);
+  stack.scanned = true;
 }
 export const timberEvents = new EventTarget(); // 'scan' fires when a real timber texture lands (re-render on-demand scenes)
 function upgradeWithScan(stack, t) {
-  const baseId = String(t.id).split('~')[0];
-  if (!SCAN_TIMBERS.includes(baseId)) return;
-  const dir = (RDA.assetBase || '') + 'assets/wood/' + baseId + '/';
-  Promise.all(['lum', 'nor', 'rough'].map(n => loadImg(dir + n + '.webp'))).then(([L, N, Rg]) => {
-    const S = stack.col.width, g = stack.col.getContext('2d', { willReadFrequently: true });
-    g.drawImage(L, 0, 0, S, S);
-    const img = g.getImageData(0, 0, S, S), d = img.data;
-    const [dk, bs, lt] = [t.dark, t.base, t.light].map(hexToRgb), lut = new Uint8ClampedArray(768);
-    for (let i = 0; i < 256; i++) {
-      const v = i / 255, k = v < .55 ? v / .55 : (v - .55) / .45, a = v < .55 ? dk : bs, b = v < .55 ? bs : lt, e = k * k * (3 - 2 * k) * .35 + k * .65;
-      for (let c = 0; c < 3; c++) lut[i * 3 + c] = a[c] + (b[c] - a[c]) * e;
-    }
-    for (let i = 0; i < d.length; i += 4) { const l = d[i] * 3; d[i] = lut[l]; d[i + 1] = lut[l + 1]; d[i + 2] = lut[l + 2]; }
-    g.putImageData(img, 0, 0);
-    stack.nrm.getContext('2d').drawImage(N, 0, 0, S, S);
-    stack.rgh.getContext('2d').drawImage(Rg, 0, 0, S, S);
+  loadScan(t).then(imgs => {
+    if (!imgs) return;
+    paintScan(stack, t, imgs);
     ['map', 'normalMap', 'roughnessMap'].forEach(k => { if (stack.tex[k]) stack.tex[k].needsUpdate = true; });
-    stack.scanned = true;
     timberEvents.dispatchEvent(new Event('scan'));
   }).catch(() => { /* keep the procedural timber */ });
 }

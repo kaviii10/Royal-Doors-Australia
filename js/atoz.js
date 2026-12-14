@@ -632,8 +632,12 @@
         if (on) { b.setAttribute('aria-current', 'true'); keepInRail(b); } else b.removeAttribute('aria-current');
       });
     }
-    let ticking = false;
-    addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; onScroll(); }); }, { passive: true });
+    // Only track the rail while the A–Z is on (or near) the screen: elsewhere on the page the per-frame rect reads
+    // would just force layout during other sections' animations. One last pass on leaving settles the highlight.
+    let ticking = false, near = !('IntersectionObserver' in window);
+    const tick = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; onScroll(); }); };
+    if (!near) new IntersectionObserver(([en]) => { near = en.isIntersecting; tick(); }, { rootMargin: '50% 0px' }).observe(root);
+    addEventListener('scroll', () => { if (near) tick(); }, { passive: true });
     addEventListener('resize', onScroll, { passive: true });
 
     /* keep the sticky rail under the nav while the nav is showing */

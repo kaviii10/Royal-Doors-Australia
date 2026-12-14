@@ -4,10 +4,18 @@
   const C = RDA.config;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
+  // Once a reveal has finished, its end values (no offset, blur(0px)) are the element's natural look, so drop them:
+  // a leftover filter or will-change keeps a compositor layer and a filter pass alive on every scrolled frame.
+  const SETTLED = 'transform,filter,willChange';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function init() {
-    if (window.gsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+    if (window.gsap && window.ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+      // Phones: the address bar showing/hiding resizes the viewport mid-swipe. Don't re-measure every trigger for that
+      // (a refresh there is a long frame and can nudge pinned scenes). Native touch scrolling is left alone: no normalizeScroll.
+      ScrollTrigger.config({ ignoreMobileResize: true });
+    }
     $('#year').textContent = new Date().getFullYear();
     buildTimbers();
     buildFacts();
@@ -146,9 +154,9 @@
     // Hero intro (after loader): each word rises out of its mask, blur to sharp, then the line under it settles
     const heroWords = splitWords($('#heroQuote'));
     const intro = gsap.timeline({ paused: true });
-    intro.fromTo(heroWords, { yPercent: 118, rotate: 3, opacity: 0, filter: 'blur(14px)' },
-                 { yPercent: 0, rotate: 0, opacity: 1, filter: 'blur(0px)', duration: 1.7, stagger: .085, ease: 'expo.out' })
-         .fromTo('.hero-fact', { opacity: 0, letterSpacing: '.7em', filter: 'blur(6px)' }, { opacity: 1, letterSpacing: '.28em', filter: 'blur(0px)', duration: 2, ease: 'power3.out' }, '-=1.1')
+    intro.fromTo(heroWords, { yPercent: 118, rotate: 3, opacity: 0, filter: 'blur(14px)', willChange: 'transform, filter' },
+                 { yPercent: 0, rotate: 0, opacity: 1, filter: 'blur(0px)', duration: 1.7, stagger: .085, ease: 'expo.out', clearProps: SETTLED })
+         .fromTo('.hero-fact', { opacity: 0, letterSpacing: '.7em', filter: 'blur(6px)' }, { opacity: 1, letterSpacing: '.28em', filter: 'blur(0px)', duration: 2, ease: 'power3.out', clearProps: 'filter' }, '-=1.1')
          .fromTo('.scroll-cue', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 1.2, ease: 'power2.out' }, '-=1.2');
     window.__rdaIntro = intro;
 
@@ -199,13 +207,14 @@
       const words = splitWords(h); if (!words.length) return; n++;
       gsap.set(words, { yPercent: 118, opacity: 0, filter: 'blur(10px)' });
       ScrollTrigger.create({ trigger: h, start: 'top 86%', once: true,
-        onEnter: () => gsap.to(words, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 1.35, stagger: .055, ease: 'expo.out' }) });
+        onEnter: () => { gsap.set(words, { willChange: 'transform, filter' });
+          gsap.to(words, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 1.35, stagger: .055, ease: 'expo.out', clearProps: SETTLED }); } });
     });
     root.querySelectorAll(LEADS).forEach(p => {
       if (p.dataset.kt || p.closest('.reveal, dialog')) return; p.dataset.kt = '1'; n++;
       gsap.set(p, { opacity: 0, y: 22, filter: 'blur(8px)' });
       ScrollTrigger.create({ trigger: p, start: 'top 90%', once: true,
-        onEnter: () => gsap.to(p, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.4, delay: .25, ease: 'power3.out' }) });
+        onEnter: () => gsap.to(p, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.4, delay: .25, ease: 'power3.out', clearProps: SETTLED }) });
     });
     root.querySelectorAll(LABELS).forEach(l => {
       if (l.dataset.kt) return; l.dataset.kt = '1'; n++;
@@ -225,6 +234,12 @@
     if (window.__rdaIntro) window.__rdaIntro.play();
     if (window.ScrollTrigger) ScrollTrigger.refresh();
   }
+  // Web fonts (display=swap) that land after the loader has gone reflow the text; re-measure once then, so reveals and
+  // pinned scenes fire where the words now are instead of jumping later.
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => {
+    const l = $('#loader');
+    if (l && l.classList.contains('done') && window.ScrollTrigger) ScrollTrigger.refresh();
+  });
   document.addEventListener('DOMContentLoaded', init);
   addEventListener('load', () => setTimeout(finishLoading, 500));
   setTimeout(finishLoading, 3500);

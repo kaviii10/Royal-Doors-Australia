@@ -52,6 +52,21 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dprCap = () => Math.min(window.devicePixelRatio || 1, isMobile() ? 1.25 : 1.5);
 // while the page scrolls, the 3D view holds its last frame so the scroll stays smooth
 let pageScrollT = 0; addEventListener('scroll', () => { pageScrollT = performance.now(); }, { passive: true });
+const ric = window.requestIdleCallback ? (f, o) => requestIdleCallback(f, o) : f => setTimeout(f, 40);
+const scrolling = (quiet = 220) => performance.now() - pageScrollT < quiet;
+/* resolves at an idle moment once the page has stopped scrolling: heavy one-off work (engine boot,
+   shader compiles, thumbnail renders) waits for it, so it never lands in the middle of a swipe */
+function calm(quiet = 220) {
+  return new Promise(res => {
+    const check = () => {
+      const left = quiet - (performance.now() - pageScrollT);
+      if (left > 0) { setTimeout(check, Math.max(40, left)); return; }
+      ric(() => scrolling(quiet) ? check() : res(), { timeout: 700 });
+    };
+    check();
+  });
+}
+const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -423,7 +438,7 @@ function onTimberScan() {
   if (G.ready && !G.running && state.mode !== 'photo') renderNow();
   clearTimeout(scanTimer);
   scanTimer = setTimeout(() => {
-    T.cache.clear(); T.fresh = true; $$('img[data-key]', root).forEach(i => { i.dataset.key = ''; }); refreshThumbs();
+    if (T.stale || !D3.timberScanReady) { T.stale = false; T.cache.clear(); T.fresh = true; $$('img[data-key]', root).forEach(i => { i.dataset.key = ''; }); refreshThumbs(); }
     if (state.mode === 'photo') renderPhotoDoor();
   }, 700);
 }
@@ -444,7 +459,8 @@ async function initEngine() {
   G.camera = new THREE.PerspectiveCamera(30, 1, .1, 30);
   G.controls = new OrbitControls(G.camera, r.domElement);
   Object.assign(G.controls, { enableDamping: true, dampingFactor: .075, enablePan: false, rotateSpeed: .55, zoomSpeed: .6 });
-  G.controls.addEventListener('start', () => { G.lastInteract = performance.now(); G.fly = null; G.idleT = 0; });
+  G.controls.addEventListener('start', () => { G.lastInteract = performance.now(); G.fly = null; G.idleT = 0; G.orbiting = true; });
+  G.controls.addEventListener('end', () => { G.orbiting = false; });
 
   G.studio = buildStudio();
   G.plate = buildPlate();
@@ -496,7 +512,7 @@ function setPassScene() {
   G.renderPass.scene = sc; if (G.ao) G.ao.scene = sc;
 }
 function renderNow() {
-  if (!G.ready) return;
+  if (!G.ready || !G.booted) return; // the first frame waits for the boot's precompile
   setPassScene();
   syncControls();
   G.composer.render();
@@ -518,7 +534,7 @@ function frame() {
   if (UI.stage.classList.contains('is-loading') && G.door && !G.building) UI.stage.classList.remove('is-loading');
 }
 function start() {
-  if (!G.ready || G.running || !G.visible || document.hidden || state.mode === 'photo') return;
+  if (!G.booted || G.running || !G.visible || document.hidden || state.mode === 'photo') return;
   G.running = true; G.last = performance.now(); requestAnimationFrame(frame);
 }
 function stop() { G.running = false; }
@@ -906,6 +922,12 @@ async function rebuildDoor({ transition = true } = {}) {
   const opts = buildOpts(), tKey = opts.timber + (opts.stain || '');
   const slow = !seenTimbers.has(tKey);
   if (slow) { UI.stage.classList.add('is-loading'); await nextPaint(); }
+  // a timber whose scan is still on its way: wait for it briefly, so the door is built once, with the scan
+  const tb = D3.doorTimberOf ? D3.doorTimberOf(opts) : null;
+  if (tb && !D3.timberScanReady(tb)) {
+    UI.stage.classList.add('is-loading');
+    await within(D3.preloadTimberScans(tb), 2500);
+  }
   let door;
   try { door = createDoor(opts); tameInterior(door); }
   catch (e) { console.warn('[customiser] door build failed', e); G.building = false; UI.stage.classList.remove('is-loading'); fadeXfade(); return; }
@@ -965,7 +987,7 @@ function placeDoor() {
 }
 
 function captureXfade() {
-  if (reduceMotion || !G.ready) return;
+  if (reduceMotion || !G.ready || !G.booted) return;
   renderNow();
   const c = UI.xfade, g = c.getContext('2d');
   if (c.width !== G.renderer.domElement.width) { c.width = G.renderer.domElement.width; c.height = G.renderer.domElement.height; }
@@ -1007,7 +1029,7 @@ function initDoorDrag() {
   };
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !hit(e)) return;
-    drag = { x: e.clientX, open: state.open, id: e.pointerId };
+    drag = { x: e.clientX, open: state.open, id: e.pointerId }; G.dragging = true;
     G.controls.enabled = false; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing';
     G.lastInteract = performance.now(); G.fly = null;
   });
@@ -1022,7 +1044,7 @@ function initDoorDrag() {
     const now = performance.now();
     if (e.pointerType === 'mouse' && now - lastHover > 90) { lastHover = now; el.style.cursor = hit(e) ? 'grab' : ''; }
   });
-  const end = e => { if (!drag) return; drag = null; G.controls.enabled = !plateMode(); try { el.releasePointerCapture(e.pointerId); } catch (_) { } el.style.cursor = ''; };
+  const end = e => { if (!drag) return; drag = null; G.dragging = false; G.controls.enabled = !plateMode(); try { el.releasePointerCapture(e.pointerId); } catch (_) { } el.style.cursor = ''; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 
@@ -1163,7 +1185,7 @@ function initThumbs() {
   })();
   return T.ready;
 }
-const THUMB_STORE = 'czthumb:v4:';
+const THUMB_STORE = 'czthumb:v5:'; // v5: always drawn with the timber scans
 let thumbStoreOK = true;
 function storedThumb(key) { try { return sessionStorage.getItem(THUMB_STORE + key); } catch (_) { return null; } }
 function storeThumb(key, url) { if (!thumbStoreOK) return; try { sessionStorage.setItem(THUMB_STORE + key, url); } catch (_) { thumbStoreOK = false; } }
@@ -1178,16 +1200,32 @@ function queueThumb(key, spec, cb) {
 function pumpThumbs() {
   if (T.busy || !G.near) return;
   T.busy = true;
-  initThumbs().then(() => setTimeout(stepThumb, 30), e => { console.warn('[customiser] thumbnails need WebGL', e); T.queue.length = 0; T.failed = true; stillThumbs(); });
+  initThumbs().then(() => setTimeout(nextThumb, 30), e => { console.warn('[customiser] thumbnails need WebGL', e); T.queue.length = 0; T.failed = true; stillThumbs(); });
 }
-function stepThumb() {
-  if (!T.queue.length || !G.near || G.building) { T.busy = false; if (T.queue.length && G.near) setTimeout(pumpThumbs, 200); return; }
+/* each thumbnail is one solid block of main-thread work (build a door, render, encode), so they run one
+   per idle slot and hold off while the page scrolls, the camera flies or someone turns or opens the door */
+const thumbsWait = () => scrolling(260) || !!G.fly || G.orbiting || G.dragging || G.building;
+function nextThumb() {
+  if (!T.queue.length || !G.near) { T.busy = false; return; }
+  if (thumbsWait()) { setTimeout(nextThumb, 180); return; }
+  ric(stepThumb, { timeout: 300 });
+}
+async function stepThumb() {
+  if (!T.queue.length || !G.near) { T.busy = false; return; }
+  if (thumbsWait()) { setTimeout(nextThumb, 180); return; }
   T.queue.sort((a, b) => b.prio - a.prio);
-  const job = T.queue.shift();
+  const job = T.queue[0], timber = D3.doorTimberOf ? D3.doorTimberOf(job.spec.opts) : null;
+  // render with the real timber scan, not the stand-in grain that it would replace a moment later
+  if (timber && D3.timberScanReady && !D3.timberScanReady(timber) && !job.waited) {
+    job.waited = true; await within(D3.preloadTimberScans(timber), 4000);
+    setTimeout(nextThumb, 0); return;
+  }
+  T.queue.shift();
   let url = '';
   try { url = renderThumb(job.spec); } catch (e) { console.warn('[customiser] thumbnail failed', e); }
+  if (url && timber && D3.timberScanReady && !D3.timberScanReady(timber)) T.stale = true; // drawn with the stand-in grain
   if (url) { T.cache.set(job.key, url); storeThumb(job.key, url); job.cbs.forEach(cb => cb(url)); }
-  setTimeout(stepThumb, 16);
+  setTimeout(nextThumb, 16);
 }
 function renderThumb(spec) {
   const { opts, shot, w, h } = spec;
@@ -1587,7 +1625,7 @@ function renderSizes() {
   sizesFor = m.code;
   host.innerHTML = list.map(x => `<button type="button" role="radio" class="cz-size" data-group="size" data-value="${x.id}" aria-checked="false" tabindex="-1">${x.mm[0]} × ${x.mm[1]}<small> × ${x.mm[2]}</small></button>`).join('');
 }
-function setMode(mode, { fromUser = true } = {}) {
+function setMode(mode, { fromUser = true, boot = false } = {}) {
   if (mode === 'photo') {
     stop();
     UI.view.style.visibility = 'hidden';
@@ -1597,7 +1635,7 @@ function setMode(mode, { fromUser = true } = {}) {
   }
   UI.view.style.visibility = '';
   if (!G.ready) return;
-  if (G.door) captureXfade();
+  if (G.door && !boot) captureXfade(); // nothing on screen to cross-fade from while booting
   if (mode === 'house') {
     if (!PL.done) { probePlate().then(() => { if (state.mode === 'house') setMode('house', { fromUser }); }); return; }
     if (PL.ok) { enterPlate(); return; }
@@ -2703,18 +2741,45 @@ function initBlocksUI() {
 /* ══════════════════════════════════════════════════════════════════
    Boot
    ══════════════════════════════════════════════════════════════════ */
+/* compile the studio's shaders ahead of the first frame (off the main thread where the browser can),
+   for the render target the composer draws into, so the first frame in view does not stall */
+async function precompile() {
+  const r = G.renderer;
+  if (!r.compileAsync) return;
+  await calm();
+  const prev = r.getRenderTarget();
+  try {
+    r.setRenderTarget(G.composer.readBuffer);
+    const p = r.compileAsync(G.studio.scene, G.camera);
+    r.setRenderTarget(prev);
+    await within(p, 5000);
+  } catch (e) { r.setRenderTarget(prev); }
+  await calm();
+}
 let engineStarted = false;
 async function bootEngine() {
   if (engineStarted) return; engineStarted = true;
   try {
+    // the boot is a few big blocks of work; each waits for a still moment so a swipe past never stutters
+    const scans = D3.preloadTimberScans ? D3.preloadTimberScans(D3.doorTimberOf(currentDoorOpts())) : null;
+    await calm();
     await initEngine();
+    if (scans) await within(scans, 3000); // build the first door straight from the real timber scan
+    await calm();
     await rebuildDoor({ transition: false });
     sideRig();
-    if (state.mode !== 'photo') { placeDoor(); setMode(state.mode, { fromUser: false }); }
-    else setMode('photo');
+    if (state.mode !== 'photo') {
+      placeDoor();
+      await precompile();
+      G.booted = true;
+      setMode(state.mode, { fromUser: false, boot: true });
+    }
+    else { G.booted = true; setMode('photo'); }
     snapFull();
     refreshThumbs();
     start();
+    // the other timbers' scans, so a swatch tap builds its door at once (the chips need them anyway)
+    if (D3.preloadTimberScans && !(navigator.connection && navigator.connection.saveData)) calm(400).then(() => D3.preloadTimberScans(TIMBERS.map(t => t.id)));
   } catch (e) {
     console.error('[customiser] 3D failed to start', e);
     UI.stage.classList.remove('is-loading');

@@ -44,3 +44,7 @@
 @media (max-aspect-ratio: 1/1) {
   .film.letterbox .film-bars i { height: max(0px, calc((100vh - 125vw) / 2)); }
 }
+
+/* The film canvas is sized to the large viewport, so a phone's toolbar sliding in or out never stretches or
+   re-allocates it mid-scroll (js/film.js sizes its backing store from this box). */
+.film-canvas { height: 100vh; height: 100lvh; }

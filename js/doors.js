@@ -796,7 +796,18 @@
 
     /* Doors on the page are painted once into bitmaps. Live SVG timber (feTurbulence grain) is re-run by the
        browser on every repaint, which made scrolling lag; a bitmap scrolls, scales and fades for free. */
-    var RAS = { cache: {}, q: [], busy: false };
+    var RAS = { cache: {}, q: [], busy: false, wait: 0 };
+    /* painting a door into a bitmap is one solid block of main-thread work, so it only happens while
+       nothing scrolls (the page, or the showcase rail on phones) */
+    var lastScrollT = 0, idle = window.requestIdleCallback || function (f) { return setTimeout(f, 16); };
+    var noteScroll = function () { lastScrollT = performance.now(); };
+    window.addEventListener('scroll', noteScroll, { passive: true });
+    track.addEventListener('scroll', noteScroll, { passive: true });
+    function whenStill(fn) {
+      var left = 260 - (performance.now() - lastScrollT);
+      if (left > 0) { setTimeout(function () { whenStill(fn); }, left); return; }
+      fn();
+    }
     function svgURL(str) { return URL.createObjectURL(new Blob([str], { type: 'image/svg+xml' })); }
     function doorImg(d, prefix, H) {
       var t = shownT(d), key = d.code + '|' + t + '|' + H;
@@ -808,17 +819,20 @@
       return '<img class="rda-door rd-ras" alt="" decoding="async" draggable="false" data-k="' + E(key) + '" data-code="' + E(d.code) + '" data-p="' + E(prefix) + '" data-h="' + H + '"' + wide + ' width="' + Math.round(vb[1]) + '" height="' + Math.round(vb[2]) + '" src="' + src + '">';
     }
     function pumpRas() {
-      if (RAS.busy) return;
+      if (RAS.busy || RAS.wait) return;
+      if (!RAS.q.length) return;
+      if (performance.now() - lastScrollT < 260) { RAS.wait = 1; whenStill(function () { RAS.wait = 0; idle(pumpRas); }); return; }
       var job = RAS.q.shift(); if (!job) return;
       if (RAS.cache[job.key]) { swapRas(job.key); return pumpRas(); }
       RAS.busy = true;
       var done = function (url) {
         if (url) { RAS.cache[job.key] = url; swapRas(job.key); }
         RAS.busy = false;
-        (window.requestIdleCallback || function (f) { return setTimeout(f, 16); })(pumpRas);
+        idle(pumpRas);
       };
       var im = new Image(), u = svgURL(job.str);
-      im.onload = function () {
+      im.onload = function () { whenStill(paint); };
+      var paint = function () {
         try {
           var c = document.createElement('canvas'); c.height = job.H; c.width = Math.max(1, Math.round(job.H * job.w / job.h));
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
@@ -1118,8 +1132,10 @@
       railRaf = 0;
       if (state.mode !== 'rail') return;
       var mid = track.scrollLeft + track.clientWidth / 2, best = 0, bd = Infinity;
+      // read every position first, then write: interleaving them recalculated styles once per door
+      var ads = items.map(function (it) { return Math.abs((it.offsetLeft + it.offsetWidth / 2 - mid) / it.offsetWidth); });
       items.forEach(function (it, i) {
-        var c = it.offsetLeft + it.offsetWidth / 2, dist = (c - mid) / it.offsetWidth, ad = Math.abs(dist);
+        var ad = ads[i];
         if (ad < bd) { bd = ad; best = i; }
         var inner = it.firstChild;
         if (!reduced.matches) {

@@ -26,7 +26,7 @@
 /* ── showcase (shared) ── */
 .rd-show { position: relative; margin-top: clamp(2.5rem, 5vw, 4rem); }
 .rd-stage { position: relative; }
-.rd-spot { position: absolute; pointer-events: none; }
+.rd-spot { position: absolute; pointer-events: none; will-change: transform; } /* own layer: the big soft glow is painted once, not again on every repaint of the stage while the doors glide */
 .rd-item { display: block; padding: 0; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
 .rd-item-in { display: block; width: 100%; height: 100%; }
 .rd-item:focus-visible { outline-offset: 8px; }
