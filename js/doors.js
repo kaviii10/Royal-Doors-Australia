@@ -1089,7 +1089,9 @@
         build();
         if (state.mode === 'rail') requestAnimationFrame(railUpdate);
         if (hasGsap && !reduced.matches) {
-          gsap.fromTo(track.children, { opacity: 0, y: 30 }, { opacity: function (i) { return items[i].style.opacity || 1; }, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.03, clearProps: 'y' });
+          // read each door's resting opacity before the tween zeroes it, or the doors stay invisible
+          var ops = items.map(function (it) { return it.style.opacity || 1; });
+          gsap.fromTo(track.children, { opacity: 0, y: 30 }, { opacity: function (i) { return ops[i]; }, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.03, clearProps: 'y' });
           gsap.fromTo([].slice.call(grid.children).concat([].slice.call(gridC.children)), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.02, clearProps: 'all' });
         }
       };
