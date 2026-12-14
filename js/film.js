@@ -164,11 +164,15 @@
   }
 
   let lastBeat = -1;
+  let lastY = -1, lastW = -1;
   function tick() {
+    requestAnimationFrame(tick);
+    const settled = Math.abs(target - smooth) < .01;
+    if (scrollY === lastY && innerWidth === lastW && settled) return;
+    lastY = scrollY; lastW = innerWidth;
     compute();
     if (state.beat !== lastBeat) { const r = ranges[state.beat]; const s = seqs[r.id]; if (s) smooth = state.p * (s.meta.frames - 1); lastBeat = state.beat; }
     draw(false);
-    requestAnimationFrame(tick);
   }
 
   // probe optional footage

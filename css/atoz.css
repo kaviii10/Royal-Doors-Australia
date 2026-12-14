@@ -28,7 +28,7 @@
 /* ── Sticky letter rail ──────────────────────── */
 .atz-sentinel { height: 1px; margin-top: 2.2rem; }
 .atz-bar { position: sticky; top: calc(var(--nav-h) + 10px); z-index: 5; display: flex; align-items: center; gap: .25rem; padding: .3rem .3rem .3rem .5rem; margin-bottom: clamp(1.6rem, 3vw, 2.4rem);
-  border: 1px solid var(--line); border-radius: 6px; background: rgba(17,12,9,.82); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid var(--line); border-radius: 6px; background: rgba(17,12,9,.95);
   transition: top .5s var(--ease), box-shadow .5s var(--ease), border-color .5s var(--ease), background .5s; }
 .atz-navhidden .atz-bar { top: 10px; }
 .atz-bar.is-stuck { border-color: rgba(243,235,224,.16); background: rgba(14,10,8,.9); box-shadow: 0 18px 40px -22px rgba(0,0,0,.9); }

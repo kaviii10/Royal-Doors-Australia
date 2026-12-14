@@ -794,6 +794,59 @@
     setPressed('.rd-controls .rd-swatch', 'data-timber', '');
     var shownT = function (d) { return state.timber || (d && d.timber) || 'merbau'; };
 
+    /* Doors on the page are painted once into bitmaps. Live SVG timber (feTurbulence grain) is re-run by the
+       browser on every repaint, which made scrolling lag; a bitmap scrolls, scales and fades for free. */
+    var RAS = { cache: {}, q: [], busy: false };
+    function svgURL(str) { return URL.createObjectURL(new Blob([str], { type: 'image/svg+xml' })); }
+    function doorImg(d, prefix, H) {
+      var t = shownT(d), key = d.code + '|' + t + '|' + H;
+      var str = RDA.renderDoor(d, { timber: t, idPrefix: prefix, label: '' });
+      var vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(str) || [0, 1, 2];
+      var wide = (+vb[1]) >= (+vb[2]) * 0.7 ? ' data-wide="1"' : '';
+      var src = RAS.cache[key];
+      if (!src) { src = svgURL(str); RAS.q.push({ key: key, str: str, H: H, w: +vb[1], h: +vb[2] }); }
+      return '<img class="rda-door rd-ras" alt="" decoding="async" draggable="false" data-k="' + E(key) + '" data-code="' + E(d.code) + '" data-p="' + E(prefix) + '" data-h="' + H + '"' + wide + ' width="' + Math.round(vb[1]) + '" height="' + Math.round(vb[2]) + '" src="' + src + '">';
+    }
+    function pumpRas() {
+      if (RAS.busy) return;
+      var job = RAS.q.shift(); if (!job) return;
+      if (RAS.cache[job.key]) { swapRas(job.key); return pumpRas(); }
+      RAS.busy = true;
+      var done = function (url) {
+        if (url) { RAS.cache[job.key] = url; swapRas(job.key); }
+        RAS.busy = false;
+        (window.requestIdleCallback || function (f) { return setTimeout(f, 16); })(pumpRas);
+      };
+      var im = new Image(), u = svgURL(job.str);
+      im.onload = function () {
+        try {
+          var c = document.createElement('canvas'); c.height = job.H; c.width = Math.max(1, Math.round(job.H * job.w / job.h));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(u);
+          c.toBlob(function (b) { done(b ? URL.createObjectURL(b) : null); }, 'image/webp', 0.92);
+        } catch (e) { done(u); } // canvas refused: keep the SVG image, still static
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); done(null); };
+      im.src = u;
+    }
+    function swapRas(key) {
+      root.querySelectorAll('img.rd-ras').forEach(function (im) {
+        if (im.getAttribute('data-k') !== key) return;
+        var old = im.src; im.src = RAS.cache[key];
+        if (old && old !== im.src && /^blob:/.test(old) && !isCached(old)) URL.revokeObjectURL(old);
+      });
+    }
+    function repaintDoors() {
+      root.querySelectorAll('img.rd-ras').forEach(function (im) {
+        var d = doorByCode(im.getAttribute('data-code')); if (!d) return;
+        var t = document.createElement('template'); t.innerHTML = doorImg(d, im.getAttribute('data-p'), +im.getAttribute('data-h'));
+        var n = t.content.firstChild; im.setAttribute('data-k', n.getAttribute('data-k')); im.src = n.src;
+      });
+      pumpRas();
+    }
+    function isCached(u) { for (var k in RAS.cache) if (RAS.cache[k] === u) return true; return false; }
+    function rasH(kind) { var dpr = Math.min(window.devicePixelRatio || 1, 2); return kind === 'show' ? Math.round(Math.min(1500, Math.max(900, innerHeight * 0.8 * dpr))) : Math.round(Math.min(900, Math.max(600, 420 * dpr))); }
+
     function pickMode() {
       var wide = window.matchMedia('(min-width: 900px)').matches;
       return hasGsap && wide && !reduced.matches ? 'pin' : 'rail';
@@ -818,7 +871,7 @@
       var n = state.list.length;
       track.innerHTML = state.list.map(function (d, i) {
         return '<button type="button" class="rd-item" data-i="' + i + '" aria-label="' + E(d.code + ', ' + d.name) + '. Open details">' +
-          '<span class="rd-item-in">' + RDA.renderDoor(d, { timber: shownT(d), idPrefix: 'rds' + i + '-' + d.code.replace(/\W/g, ''), label: '' }) + '</span></button>';
+          '<span class="rd-item-in">' + doorImg(d, 'rds' + i + '-' + d.code.replace(/\W/g, ''), rasH('show')) + '</span></button>';
       }).join('');
       track.querySelectorAll('svg').forEach(function (s) { s.setAttribute('aria-hidden', 'true'); s.removeAttribute('role'); });
       items = Array.prototype.slice.call(track.children);
@@ -827,7 +880,7 @@
       var card = function (d) {
         var i = state.all.indexOf(d);
         return '<li><button type="button" class="rd-card' + (d.concept ? ' is-concept' : '') + '" data-i="' + i + '">' +
-          '<span class="rd-card-door">' + RDA.renderDoor(d, { timber: shownT(d), idPrefix: 'rdg' + i + '-' + d.code.replace(/\W/g, ''), label: '' }) + '</span>' +
+          '<span class="rd-card-door">' + doorImg(d, 'rdg' + i + '-' + d.code.replace(/\W/g, ''), rasH('card')) + '</span>' +
           tag(d) + '<span class="rd-card-code">' + E(d.code) + '</span><span class="rd-card-name">' + E(d.name) + '</span>' +
           '<span class="rd-card-cat">' + E(catLabel(d.cat)) + '</span></button></li>';
       };
@@ -837,6 +890,7 @@
       conceptsWrap.hidden = !con.length;
       [grid, gridC].forEach(function (g) { g.querySelectorAll('svg').forEach(function (s) { s.setAttribute('aria-hidden', 'true'); s.removeAttribute('role'); }); });
       measure();
+      pumpRas();
       if (state.mode === 'pin') setupPin(); else setupRail();
       setActive(0, true);
       render();
@@ -1107,6 +1161,7 @@
     function setTimber(id) {
       state.timber = id;
       setPressed('.rd-controls .rd-swatch', 'data-timber', id || '');
+      repaintDoors();
       if (id) RDA.applyDoorTimber(root, id);
       else ['--door-tb', '--door-tl', '--door-td', '--door-tg', '--door-tp', '--door-tk'].forEach(function (k) { root.style.removeProperty(k); });
       var d = state.list[state.active], t = RDA.timberById(shownT(d));

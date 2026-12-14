@@ -49,7 +49,9 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const isMobile = () => matchMedia('(max-width: 860px), (pointer: coarse)').matches;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dprCap = () => Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2);
+const dprCap = () => Math.min(window.devicePixelRatio || 1, isMobile() ? 1.25 : 1.5);
+// while the page scrolls, the 3D view holds its last frame so the scroll stays smooth
+let pageScrollT = 0; addEventListener('scroll', () => { pageScrollT = performance.now(); }, { passive: true });
 const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -504,6 +506,7 @@ function frame() {
   if (!G.running) return;
   requestAnimationFrame(frame);
   const now = performance.now(), dt = Math.min((now - G.last) / 1000, .1); G.last = now;
+  if (now - pageScrollT < 180 && !G.fly) return;
   updateFly(now);
   updateIdle(dt, now);
   updateOpen(dt);

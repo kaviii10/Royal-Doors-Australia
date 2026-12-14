@@ -98,7 +98,7 @@
 .rd-card { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; padding: 1.2rem 1.1rem 1.1rem; border-radius: 14px; background: linear-gradient(180deg, rgba(243,235,224,.035), rgba(243,235,224,.01)); border: 1px solid var(--line); transition: border-color .4s var(--ease), background .4s var(--ease), transform .5s var(--ease); }
 .rd-card-door { flex: none; display: block; position: relative; width: 100%; height: 0; padding-top: 215%; margin: 0 auto 1rem; transition: transform .6s var(--ease); transform-origin: 50% 100%; }
 .rd-card-door .rda-door { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: auto; height: 100%; max-width: 100%; }
-.rd-card-door .rda-door[viewBox^="0 0 1"] { width: 100%; height: auto; max-height: 100%; }
+.rd-card-door .rda-door[viewBox^="0 0 1"], .rd-card-door .rda-door[data-wide] { width: 100%; height: auto; max-height: 100%; }
 .rd-card-code { font-family: var(--font-display); font-style: italic; font-size: 1.55rem; line-height: 1.05; color: var(--cream); }
 .rd-card-name { font-size: .88rem; color: var(--cream); opacity: .85; margin-top: .15rem; }
 .rd-card-cat { font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--copper-2); margin-top: .55rem; }
@@ -177,3 +177,6 @@ html.rd-lock { overflow: hidden; }
   .rd-card, .rd-card-door, .rd-sw, .rd-chip, .rd-lens, .rd-dlg-close { transition: none; }
   .rd-card:hover, .rd-card:hover .rd-card-door { transform: none; }
 }
+
+/* painted doors: stop the browser treating them as draggable or selectable pictures */
+img.rd-ras { user-select: none; -webkit-user-drag: none; pointer-events: none; }
