@@ -1,0 +1,36 @@
+{
+  "width": 1280,
+  "height": 720,
+  "beats": [
+    {
+      "id": "approach",
+      "frames": 96,
+      "pattern": "film/approach/%04d.webp",
+      "poster": "film/approach/poster.webp"
+    },
+    {
+      "id": "timber",
+      "frames": 30,
+      "pattern": "film/timber/%04d.webp",
+      "poster": "film/timber/poster.webp"
+    },
+    {
+      "id": "making",
+      "frames": 28,
+      "pattern": "film/making/%04d.webp",
+      "poster": "film/making/poster.webp"
+    },
+    {
+      "id": "girraween",
+      "frames": 28,
+      "pattern": "film/girraween/%04d.webp",
+      "poster": "film/girraween/poster.webp"
+    },
+    {
+      "id": "handover",
+      "frames": 28,
+      "pattern": "film/handover/%04d.webp",
+      "poster": "film/handover/poster.webp"
+    }
+  ]
+}

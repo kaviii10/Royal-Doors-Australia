@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Royal Doors Australia | Timber Doors · Girraween, Sydney</title>
+<meta name="description" content="Royal Doors Australia is a Girraween wholesaler of timber entrance and interior doors in merbau, oak, walnut, knotty alder, okume and eucalyptus, sold through four Sydney resellers.">
+<meta name="theme-color" content="#0e0a08">
+<meta property="og:title" content="Royal Doors Australia | Premium Timber Doors">
+<meta property="og:description" content="Premium timber entrance and interior doors, from Girraween, Sydney.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='3' width='18' height='27' rx='1.5' fill='%23c8743a'/%3E%3Ccircle cx='21' cy='17' r='1.6' fill='%230e0a08'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/doors.css">
+<link rel="stylesheet" href="css/story.css">
+<link rel="stylesheet" href="css/customiser.css">
+<link rel="stylesheet" href="css/atoz.css">
+<link rel="stylesheet" href="css/range.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<!-- Continuous 3D film behind the hero, prologue and story (js/three/film.js) -->
+<div class="film" id="film" aria-hidden="true"></div>
+
+<!-- Loader -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-word">Royal Doors Australia</div>
+</div>
+
+<header class="nav" id="nav">
+  <a href="#top" class="brand" aria-label="Royal Doors Australia home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-text">Royal Doors <em>Australia</em></span>
+  </a>
+  <nav aria-label="Main">
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#story">Our Story</a></li>
+      <li><a href="#collection">Collection</a></li>
+      <li><a href="#customiser">Design Yours</a></li>
+      <li class="nav-atoz"><a href="#atoz">A–Z</a></li>
+      <li><a href="#timbers">Timbers</a></li>
+      <li class="nav-range"><a href="#range">Range</a></li>
+      <li><a href="#quality">Warranty</a></li>
+      <li><a href="#where">Where to Buy</a></li>
+      <li><a href="#contact" class="nav-cta">Enquire</a></li>
+    </ul>
+  </nav>
+  <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
+</header>
+
+<main id="main">
+
+  <!-- HERO: a door opens as you scroll -->
+  <section class="hero" id="top">
+    <div class="hero-stage">
+      
+      <div class="hero-copy">
+        <p class="hero-quote" id="heroQuote"><span class="line">Every house keeps a door,</span><span class="line">and every door a promise.</span></p>
+        <p class="hero-fact">Royal Doors Australia · Timber doors, wholesale, from Girraween</p>
+      </div>
+      <div class="scroll-cue" aria-hidden="true"><span>Scroll to open</span><i></i></div>
+    </div>
+  </section>
+
+  <!-- STORY: three cinematic chapters (js/story.js) -->
+  <section id="story" aria-label="Our story: from workshop to dealer"></section>
+
+  <!-- COLLECTION (js/doors.js) -->
+  <section id="collection" aria-label="Door collection"></section>
+
+  <!-- CUSTOMISER + HOUSE VIEW (js/three/customiser.js) -->
+  <section id="customiser" aria-label="Design your door in 3D"></section>
+
+  <!-- DOOR A–Z: glossary + colours and finishes (js/atoz.js) -->
+  <section class="atz" id="atoz" aria-labelledby="atzTitle"></section>
+
+  <!-- TIMBERS -->
+  <section class="timbers" id="timbers">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="title">Timbers</h2>
+        <p class="lead">Royal Doors come in seven timbers. Each one has its own colour and grain, and no two doors are quite the same.</p>
+      </div>
+      <div class="timber-rail" id="timberRail"></div>
+    </div>
+  </section>
+
+  <!-- TRADE RANGE: doors, jambs, mouldings, hinges (js/range.js) -->
+  <section class="range" id="range" aria-label="Trade range"></section>
+
+  <!-- QUALITY -->
+  <section class="quality" id="quality">
+    <div class="wrap quality-grid">
+      <div class="quality-copy">
+        <h2 class="title">Warranty and lead time</h2>
+        <p class="lead">The terms we sell on, in plain words.</p>
+      </div>
+      <dl class="facts" id="facts"></dl>
+    </div>
+  </section>
+
+  <!-- WHERE TO BUY -->
+  <section class="where" id="where">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="title">Where to buy</h2>
+        <p class="lead">We don't sell direct. You can see and buy Royal Doors at these four Sydney resellers.</p>
+      </div>
+      <div class="reseller-grid" id="resellerGrid"></div>
+      <div class="become">
+        <div>
+          <h3>Sell Royal Doors</h3>
+          <p>If you run a door or building-supplies business and want to stock our range, talk to Bala.</p>
+        </div>
+        <a href="#contact" class="btn btn-copper" data-enquiry="Becoming a reseller">Ask about stocking</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="contact" id="contact">
+    <div class="wrap contact-grid">
+      <div>
+        <h2 class="title">Contact</h2>
+        <dl class="contact-list" id="contactList"></dl>
+      </div>
+      <form class="enquiry" id="enquiry" novalidate>
+        <div class="field-row">
+          <label>Name<input name="name" autocomplete="name" required></label>
+          <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+        </div>
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <label>I'm enquiring about
+          <select name="topic" id="topic">
+            <option>A door for my home</option>
+            <option>Trade / builder pricing</option>
+            <option>Becoming a reseller</option>
+            <option>Trade range quote</option>
+            <option>Something else</option>
+          </select>
+        </label>
+        <label>Door model (optional)<input name="model" id="modelField" placeholder="e.g. RDA 3V in Merbau"></label>
+        <label>Message<textarea name="message" rows="4" placeholder="Quantities, sizes, timeline…"></textarea></label>
+        <button class="btn btn-copper btn-block" type="submit">Send enquiry</button>
+        <p class="form-note" id="formNote" role="status"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a href="#top" class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">Royal Doors <em>Australia</em></span></a>
+      <p class="footer-tag">Timber doors · Girraween, Sydney</p>
+    </div>
+    <div class="footer-links">
+      <a href="#story">Our Story</a><a href="#collection">Collection</a><a href="#atoz">Door A–Z</a><a href="#timbers">Timbers</a><a href="#range">Trade range</a>
+      <a href="#quality">Warranty</a><a href="#where">Where to Buy</a><a href="#contact">Contact</a>
+    </div>
+    <p class="footer-copy">© <span id="year"></span> Royal Doors Australia Pty Limited</p>
+  </div>
+</footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/doors.js"></script>
+<script src="js/range.js"></script>
+<script src="js/main.js"></script>
+<script src="js/film.js"></script>
+<script src="js/atoz.js"></script>
+<script type="module" src="js/three/customiser.js"></script>
+</body>
+</html>

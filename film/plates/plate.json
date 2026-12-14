@@ -1,0 +1,286 @@
+{
+  "units": "metres, Blender world: +x right, +y away from the camera into the house, +z up (three.js: x=x, y=z, z=-y)",
+  "image": {
+    "width": 1920,
+    "height": 1080
+  },
+  "camera": {
+    "position": [
+      0.0,
+      -7.300000190734863,
+      1.5
+    ],
+    "target": [
+      0.0,
+      0.0,
+      1.350000023841858
+    ],
+    "lens_mm": 50.0,
+    "sensor_width_mm": 36.0,
+    "sensor_fit": "HORIZONTAL",
+    "horizontal_fov_deg": 39.5978,
+    "vertical_fov_deg": 22.8952,
+    "roll_deg": 0.0,
+    "fstop": 2.8,
+    "focus_distance_m": 7.3015,
+    "lens_distortion_in_post": 0.0
+  },
+  "door_leaf": {
+    "width": 1.0,
+    "height": 2.34,
+    "thickness": 0.04,
+    "left_x": -0.5,
+    "right_x": 0.5,
+    "bottom_z": 0.19,
+    "top_z": 2.53,
+    "exterior_face_y": 0.0,
+    "interior_face_y": 0.04,
+    "hinge_side": "right (+x), swings inward (+y) about x=0.5,y=0.02",
+    "handle_side": "left (-x): pull bar centre x=-0.4335, z 1.05..1.71 (65 mm stand-offs); square lock plate centre z 0.98"
+  },
+  "opening": {
+    "between_jambs": {
+      "left_x": -0.503,
+      "right_x": 0.503,
+      "bottom_z_sill_top": 0.186,
+      "top_z_head_underside": 2.533
+    },
+    "visible_inside_exterior_stops": {
+      "left_x": -0.491,
+      "right_x": 0.491,
+      "top_z": 2.521,
+      "stop_front_face_y": -0.0555,
+      "stop_back_face_y": -0.0225
+    },
+    "jamb_depth_y": [
+      -0.055,
+      0.075
+    ],
+    "sill_front_y": -0.15,
+    "porch_floor_z": 0.18
+  },
+  "lights": {
+    "wall_wash_up": {
+      "name": "SconceUp",
+      "type": "SPOT",
+      "position": [
+        0.85,
+        -0.21,
+        2.25
+      ],
+      "direction": [
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3926,
+        0.0948
+      ],
+      "watts_blender": 85.0,
+      "radius_m": 0.008,
+      "spot_angle_deg": 36.0,
+      "spot_blend": 0.22
+    },
+    "wall_wash_down": {
+      "name": "SconceDn",
+      "type": "SPOT",
+      "position": [
+        0.85,
+        -0.21,
+        2.01
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3926,
+        0.0948
+      ],
+      "watts_blender": 85.0,
+      "radius_m": 0.008,
+      "spot_angle_deg": 36.0,
+      "spot_blend": 0.22
+    },
+    "downlight_above_door": {
+      "name": "PorchDown",
+      "type": "SPOT",
+      "position": [
+        0.0,
+        -0.42,
+        2.85
+      ],
+      "direction": [
+        0.0,
+        0.1219,
+        -0.9925
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3926,
+        0.0948
+      ],
+      "watts_blender": 32.0,
+      "radius_m": 0.04,
+      "spot_angle_deg": 80.0,
+      "spot_blend": 0.6
+    },
+    "downlight_porch_front": {
+      "name": "PorchDown2",
+      "type": "SPOT",
+      "position": [
+        0.3,
+        -2.2,
+        2.85
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3926,
+        0.0948
+      ],
+      "watts_blender": 14.0,
+      "radius_m": 0.05,
+      "spot_angle_deg": 70.0,
+      "spot_blend": 0.65
+    },
+    "soffit_fill": {
+      "name": "PorchSoffit",
+      "type": "AREA",
+      "position": [
+        0.0,
+        -1.6,
+        2.83
+      ],
+      "direction": [
+        0.0,
+        0.741,
+        -0.6715
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3926,
+        0.0948
+      ],
+      "watts_blender": 14.0,
+      "radius_m": 0.0,
+      "size_m": [
+        0.6,
+        0.3
+      ]
+    },
+    "cool_rim_6500K": {
+      "name": "NeighbourRim",
+      "type": "SPOT",
+      "position": [
+        7.5,
+        -4.0,
+        2.2
+      ],
+      "direction": [
+        -0.8376,
+        -0.4786,
+        -0.2633
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.9923,
+        0.9577
+      ],
+      "watts_blender": 1500.0,
+      "radius_m": 0.2,
+      "spot_angle_deg": 60.0,
+      "spot_blend": 0.4
+    },
+    "street_sodium_2000K": {
+      "name": "StreetSodium",
+      "type": "SPOT",
+      "position": [
+        -8.0,
+        -17.5,
+        6.0
+      ],
+      "direction": [
+        0.5645,
+        0.5306,
+        -0.6323
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.2544,
+        0.0017
+      ],
+      "watts_blender": 800.0,
+      "radius_m": 0.12,
+      "spot_angle_deg": 55.0,
+      "spot_blend": 0.6
+    },
+    "hall_lamp": {
+      "name": "EndLampL",
+      "type": "POINT",
+      "position": [
+        -0.35,
+        4.3,
+        1.48
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3734,
+        0.0759
+      ],
+      "watts_blender": 18.0,
+      "radius_m": 0.12
+    },
+    "hall_globe": {
+      "name": "GlobeL",
+      "type": "POINT",
+      "position": [
+        0.1,
+        2.0,
+        2.33
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "color_linear_rgb": [
+        1.0,
+        0.3926,
+        0.0948
+      ],
+      "watts_blender": 30.0,
+      "radius_m": 0.14
+    }
+  },
+  "notes": [
+    "Blender watts: point/spot radiant power; a three.js SpotLight/PointLight with physicallyCorrectLights uses candela ~ W*683/(4*pi) * efficacy; match by eye.",
+    "View transform AgX Medium High Contrast, exposure 0.85; plates are display-referred sRGB with a subtle teal/amber split, vignette and fine grain.",
+    "HallSpill fake light is OFF in the plates; the hallway lights the doorway naturally.",
+    "No rain streaks in plates."
+  ],
+  "files": {
+    "nodoor": "film/plates/porch_night_nodoor.webp",
+    "door": "film/plates/porch_night_door.webp",
+    "shadow": "film/plates/porch_night_shadow.webp (multiply; white = no change; leaf rect forced white; ratios above 0.94 snapped to white to remove render noise)"
+  },
+  "door_leaf_rect_px": {
+    "left": 776.78,
+    "top": 107.7,
+    "right": 1142.02,
+    "bottom": 962.19
+  }
+}
